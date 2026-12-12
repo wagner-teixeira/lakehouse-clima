@@ -53,10 +53,18 @@ comentarios_mensal = {
     "temp_max_absoluta_c": "Maior máxima diária do mês, em °C.",
     "temp_min_absoluta_c": "Menor mínima diária do mês, em °C.",
     "chuva_total_mm": "Chuva acumulada no mês, em mm (sem arredondar, para fechar com a Silver).",
-    "dias_com_chuva": "Dias com pelo menos 1 mm de chuva (limiar usual de 'dia chuvoso').",
+    "dias_com_chuva": "Dias com pelo menos 1 mm de chuva (limiar usual de dia chuvoso).",
 }
-for coluna, texto in comentarios_mensal.items():
-    spark.sql(f"ALTER TABLE {catalogo}.gold.clima_mensal ALTER COLUMN {coluna} COMMENT '{texto}'")
+
+
+def comentar(tabela, comentarios):
+    # Aspas simples no texto quebrariam o SQL: são escapadas antes.
+    for coluna, texto in comentarios.items():
+        texto = texto.replace("'", "\\'")
+        spark.sql(f"ALTER TABLE {tabela} ALTER COLUMN {coluna} COMMENT '{texto}'")
+
+
+comentar(f"{catalogo}.gold.clima_mensal", comentarios_mensal)
 
 display(spark.sql(f"SELECT * FROM {catalogo}.gold.clima_mensal ORDER BY cidade, mes"))
 
@@ -101,8 +109,7 @@ comentarios_extremos = {
     "chuva_max_dia_mm": "Maior chuva em um único dia, em mm.",
     "dia_mais_chuvoso": "Dia da maior chuva.",
 }
-for coluna, texto in comentarios_extremos.items():
-    spark.sql(f"ALTER TABLE {catalogo}.gold.extremos_por_cidade ALTER COLUMN {coluna} COMMENT '{texto}'")
+comentar(f"{catalogo}.gold.extremos_por_cidade", comentarios_extremos)
 
 display(spark.sql(f"SELECT * FROM {catalogo}.gold.extremos_por_cidade ORDER BY cidade"))
 
