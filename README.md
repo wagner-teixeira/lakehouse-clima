@@ -114,6 +114,10 @@ Números da execução do Job com as 7 tasks verdes (a segunda execução, em 11
 A segunda execução prova as duas metades da condição de versão: a versão é mais nova,
 mas como nenhum valor mudou, nada é reescrito.
 
+### Execução do Job com as 7 tasks verdes
+
+![Job pipeline_clima com as 7 tasks concluídas](docs/job_run.png)
+
 ## Como rodar
 
 Precisa do [Databricks CLI](https://docs.databricks.com/dev-tools/cli/) 0.218 ou mais novo.
