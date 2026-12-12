@@ -1,0 +1,74 @@
+bundle:
+  name: lakehouse-clima
+
+resources:
+  jobs:
+    pipeline_clima:
+      name: pipeline_clima
+      max_concurrent_runs: 1
+
+      # Parâmetros do Job: chegam a todas as tasks como widgets.
+      parameters:
+        - name: catalogo
+          default: clima
+        - name: ano
+          default: "2025"
+        - name: extrair
+          default: sim
+
+      tasks:
+        - task_key: setup
+          notebook_task:
+            notebook_path: ./notebooks/00_setup.py
+
+        - task_key: extract
+          depends_on:
+            - task_key: setup
+          notebook_task:
+            notebook_path: ./notebooks/01_extract.py
+
+        # Mesma notebook, uma task por fatia (cidade). Rodam em paralelo:
+        # tabela e checkpoint são separados por cidade.
+        - task_key: bronze_sao_paulo
+          depends_on:
+            - task_key: extract
+          notebook_task:
+            notebook_path: ./notebooks/02_bronze.py
+            base_parameters:
+              cidade: sao_paulo
+
+        - task_key: bronze_manaus
+          depends_on:
+            - task_key: extract
+          notebook_task:
+            notebook_path: ./notebooks/02_bronze.py
+            base_parameters:
+              cidade: manaus
+
+        - task_key: bronze_porto_alegre
+          depends_on:
+            - task_key: extract
+          notebook_task:
+            notebook_path: ./notebooks/02_bronze.py
+            base_parameters:
+              cidade: porto_alegre
+
+        # Uma task só de Silver: um único MERGE, sem MERGEs concorrentes na mesma tabela.
+        - task_key: silver
+          depends_on:
+            - task_key: bronze_sao_paulo
+            - task_key: bronze_manaus
+            - task_key: bronze_porto_alegre
+          notebook_task:
+            notebook_path: ./notebooks/03_silver.py
+
+        - task_key: gold
+          depends_on:
+            - task_key: silver
+          notebook_task:
+            notebook_path: ./notebooks/04_gold.py
+
+targets:
+  dev:
+    mode: development
+    default: true
